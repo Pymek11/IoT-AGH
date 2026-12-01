@@ -11,6 +11,9 @@
 #define MICR_SCK_PIN 4      // D3
 
 // 801S vibration sensor, digital output; must be an RTC pin to wake the board from deep sleep
-#define VIBRATION_PIN 1     // D0
+#define VIBRATION_PIN 5     // D4 / GPIO5
+
+// Battery voltage divider: 100k from BMS P+ to D0, 100k from D0 to P-
+#define BATTERY_PIN 1       // D0 / GPIO1 (ADC)
 
 #endif
