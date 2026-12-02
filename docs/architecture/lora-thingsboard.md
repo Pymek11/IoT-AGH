@@ -33,12 +33,37 @@ The receiver uses `lora/common/lora_link.h`; the Arduino IDE node mirrors its pa
 | 9..10 | microphone SNR, signed tenths of dB, little-endian (`-32768` = missing) | `mic_snr_db` |
 
 Each 2 h battery check sends one status event with the measured voltage: `0` heartbeat if voltage is
-normal, `2` low battery below 3.5 V (WARNING, once per battery), or `3` critical battery below 3.3 V
+normal, `2` low battery at or below 3.5 V (WARNING, once per battery), or `3` critical battery at or below 3.3 V
 (CRITICAL, once per battery). Event `1` means confirmed engine (vibration + microphone). A replacement
 is detected at 3.7 V or above and rearms battery alerts. Engine events report band level, noise floor
 and microphone SNR; status events report the calibrated noise floor when available. Levels are
 relative dBFS estimates, not calibrated sound-pressure levels (dB SPL). The receiver adds `rssi` and
 radio-link `snr`.
+
+## ThingsBoard telemetry fields
+
+The gateway publishes sensor data to `v1/gateway/telemetry` under device name `sensor-<id>`.
+All values below are numeric. `typ` is an event code, not a string or percentage.
+
+| Key | Unit / type | Meaning |
+|---|---|---|
+| `typ` | integer | `0` heartbeat, `1` confirmed engine, `2` low battery, `3` critical battery |
+| `licznik` | integer | Node packet counter (0..255, wraps) |
+| `battery_v` | volts | Measured battery voltage; the firmware does not convert it to percent |
+| `rssi` | dBm | Received LoRa signal strength, added by the gateway |
+| `snr` | dB | LoRa link SNR, added by the gateway |
+| `engine_level_dbfs` | dBFS | Detected low-band engine sound level; included when available |
+| `noise_floor_dbfs` | dBFS | Microphone background-noise estimate; included when available |
+| `mic_snr_db` | dB | Microphone signal-to-noise ratio; included when available |
+
+The optional microphone metrics are omitted when unavailable. The receiver adds `ts` (Unix
+milliseconds) to the telemetry row when its clock has synchronized; otherwise it lets ThingsBoard
+assign the timestamp. Battery event thresholds in firmware are `<= 3.5 V` for WARNING and `<= 3.3 V`
+for CRITICAL; battery alerts are rearmed at `>= 3.7 V`.
+
+The gateway device `lopy` separately publishes these health keys to `v1/devices/me/telemetry`:
+`odebrane` (received packets), `odrzucone` (dropped packets), `w_kolejce` (queued packets),
+`wifi_rssi` (dBm), and `uptime_s` (seconds).
 
 ## What the node does (`lora/node_xiao_arduino/node_xiao_arduino.ino`)
 

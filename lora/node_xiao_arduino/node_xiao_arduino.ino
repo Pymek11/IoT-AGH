@@ -28,7 +28,7 @@
 
 // 1 = bench test: no deep sleep (waits in a loop), serial log stays connected
 // 0 = real behaviour with deep sleep
-#define NODE_BENCH 0
+#define NODE_BENCH 1
 
 #define DEEP_SLEEP_SERIAL_DEBUG 1
 
