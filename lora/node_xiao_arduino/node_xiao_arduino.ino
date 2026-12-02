@@ -28,7 +28,7 @@
 
 // 1 = bench test: no deep sleep (waits in a loop), serial log stays connected
 // 0 = real behaviour with deep sleep
-#define NODE_BENCH 1
+#define NODE_BENCH 0
 
 #define DEEP_SLEEP_SERIAL_DEBUG 1
 
@@ -41,6 +41,7 @@
 #include <RadioLib.h>
 #include <driver/rtc_io.h>
 #include <esp_sleep.h>
+#include <esp_system.h>
 #include <sys/time.h>
 
 #include "config.h"
@@ -568,13 +569,13 @@ static void deepSleep()
     while ( true ) {}   // not reached
 }
 
-static Wake detectWake()
+static Wake detectWake( esp_sleep_wakeup_cause_t cause, uint64_t ext1Status )
 {
-    if ( esp_sleep_get_ext1_wakeup_status() & ( 1ULL << VIBRATION_PIN ) )
+    if ( ( ext1Status & ( 1ULL << VIBRATION_PIN ) ) || cause == ESP_SLEEP_WAKEUP_EXT1 )
     {
         return Wake::Vibration;
     }
-    if ( esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER )
+    if ( cause == ESP_SLEEP_WAKEUP_TIMER )
     {
         return Wake::Timer;
     }
@@ -602,7 +603,13 @@ void setup()
     delay( 5000 );   // allow USB CDC to re-enumerate after a deep-sleep wake
     Serial.println( "Serial debug ready" );
 #endif
-    const Wake wake = detectWake();
+    const esp_reset_reason_t resetReason = esp_reset_reason();
+    const esp_sleep_wakeup_cause_t wakeCause = esp_sleep_get_wakeup_cause();
+    const uint64_t ext1Status = esp_sleep_get_ext1_wakeup_status();
+    Serial.printf( "Wake diagnostics: reset_reason=%d wake_cause=%d ext1_status=0x%llX D4=%d\n",
+                   (int) resetReason, (int) wakeCause, (unsigned long long) ext1Status,
+                   digitalRead( VIBRATION_PIN ) );
+    const Wake wake = detectWake( wakeCause, ext1Status );
     Serial.printf( "Wake reason: %s\n", wakeName( wake ) );
     runCycle( wake );
     deepSleep();
