@@ -1,15 +1,27 @@
-# IoT-AGH
+# IoT-AGH — leśny czujnik akustyczny
 
-Prototyp bateryjnego czujnika wykrywającego przejazdy pojazdów spalinowych, takich jak quady i motocykle crossowe, na terenach leśnych. Dźwięk jest analizowany lokalnie, a system przesyła informację o zdarzeniu, nie nagranie audio.
+Prototyp baterycznego systemu do wykrywania przejazdów pojazdów spalinowych, takich jak quady i motocykle crossowe, na terenach leśnych. Czujnik analizuje dźwięk lokalnie i przesyła informację o wykrytym zdarzeniu, nie surowe nagranie audio.
 
-## Jak działa
+## Jak działa system
 
-Mikrofon INMP441 rejestruje dźwięk, a Seeed XIAO ESP32-S3 analizuje go w celu wykrycia przejazdu. Zdarzenie trafia przez LoRa 868 MHz do bramki Pycom LoPy, która przekazuje je przez Wi-Fi i MQTT do ThingsBoard.
+1. Mikrofon MEMS INMP441 rejestruje dźwięk otoczenia.
+2. Mikrokontroler Seeed XIAO ESP32-S3 analizuje sygnał, wykorzystując filtrację oraz cechy sygnału i jego widma, by wykrywać dźwięki pojazdów.
+3. Moduł drgań 801S ma wspierać wybudzanie urządzenia, a pomiar napięcia baterii pozwala monitorować jej stan.
+4. Po wykryciu zdarzenia węzeł przesyła komunikat przez LoRa 868 MHz do bramki Pycom LoPy.
+5. Bramka przekazuje dane przez Wi-Fi i MQTT do ThingsBoard, gdzie można przeglądać zdarzenia i alarmy.
 
-## Elementy systemu
+## Główne elementy
 
-- **Czujnik:** Seeed XIAO ESP32-S3, mikrofon INMP441 i moduł LoRa Wio-SX1262.
-- **Bramka:** Pycom LoPy odbierający komunikaty LoRa.
-- **Podgląd:** ThingsBoard — pulpit i alarmy wykrytych zdarzeń.
+- **Węzeł czujnika:** Seeed XIAO ESP32-S3, mikrofon INMP441, moduł drgań 801S i moduł LoRa Wio-SX1262.
+- **Bramka:** Pycom LoPy odbierający komunikaty LoRa i przekazujący je do serwera.
+- **Wizualizacja:** ThingsBoard — podgląd danych i alarmy.
 
-Projekt ma charakter prototypowy; skuteczność detekcji i wybudzania urządzenia wymaga dalszych testów i strojenia.
+## Struktura repozytorium
+
+- `node_xiao_arduino/` — firmware węzła czujnika.
+- `receiver_lopy/` — oprogramowanie bramki.
+- `docs/` — dokumentacja projektu.
+
+## Status projektu
+
+System jest prototypem wymagającym dalszych testów i strojenia. Testy terenowe nie potwierdziły niezawodnego działania modułu drgań jako sposobu wybudzania przy przejazdach z odległości. Skuteczność detekcji akustycznej również wymaga dalszej weryfikacji.
