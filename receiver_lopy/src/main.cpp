@@ -1,6 +1,6 @@
 // LoRa P2P receiver + Wi-Fi -> ThingsBoard MQTT gateway, for the Pycom LoPy 1.0 (ESP32 + SX1272)
 //
-// Sensor node: XIAO ESP32S3 + Wio-SX1262 (lora/node_xiao).
+// Sensor node: XIAO ESP32S3 + Wio-SX1262 (lora/node_xiao_arduino).
 //
 // Data flow:
 //   node --LoRa--> this board --Wi-Fi/MQTT--> ThingsBoard gateway device "lopy"
@@ -61,6 +61,10 @@ struct Packet
     uint8_t id;
     uint8_t type;
     uint8_t counter;
+    uint16_t batteryMilliVolts;
+    int16_t engineLevelTenthsDbfs;
+    int16_t noiseFloorTenthsDbfs;
+    int16_t micSnrTenthsDb;
     float rssi;
     float snr;
     int64_t tsMs;      // 0 = time unknown, the server stamps it on arrival
@@ -194,6 +198,22 @@ static bool announceSensor( uint8_t id )
     return true;
 }
 
+static bool appendMetric( char *values, size_t capacity, size_t &used,
+                          const char *key, float value )
+{
+    if ( used >= capacity )
+    {
+        return false;
+    }
+    int written = snprintf( values + used, capacity - used, ",\"%s\":%.1f", key, value );
+    if ( written < 0 || (size_t) written >= capacity - used )
+    {
+        return false;
+    }
+    used += (size_t) written;
+    return true;
+}
+
 static bool publishPacket( const Packet &p )
 {
     if ( !announceSensor( p.id ) )
@@ -201,9 +221,40 @@ static bool publishPacket( const Packet &p )
         return false;
     }
 
-    char values[96];
-    snprintf( values, sizeof( values ), "\"typ\":%u,\"licznik\":%u,\"rssi\":%.1f,\"snr\":%.1f",
-              p.type, p.counter, p.rssi, p.snr );
+    char values[256];
+    int initialLength = snprintf( values, sizeof( values ),
+                                  "\"typ\":%u,\"licznik\":%u,\"battery_v\":%.3f,\"rssi\":%.1f,\"snr\":%.1f",
+                                  p.type, p.counter, p.batteryMilliVolts / 1000.0f, p.rssi, p.snr );
+    if ( initialLength < 0 || (size_t) initialLength >= sizeof( values ) )
+    {
+        return false;
+    }
+    size_t used = (size_t) initialLength;
+
+    if ( p.engineLevelTenthsDbfs != LORA_DB_METRIC_MISSING )
+    {
+        if ( !appendMetric( values, sizeof( values ), used, "engine_level_dbfs",
+                            p.engineLevelTenthsDbfs / 10.0f ) )
+        {
+            return false;
+        }
+    }
+    if ( p.noiseFloorTenthsDbfs != LORA_DB_METRIC_MISSING )
+    {
+        if ( !appendMetric( values, sizeof( values ), used, "noise_floor_dbfs",
+                            p.noiseFloorTenthsDbfs / 10.0f ) )
+        {
+            return false;
+        }
+    }
+    if ( p.micSnrTenthsDb != LORA_DB_METRIC_MISSING )
+    {
+        if ( !appendMetric( values, sizeof( values ), used, "mic_snr_db",
+                            p.micSnrTenthsDb / 10.0f ) )
+        {
+            return false;
+        }
+    }
 
     char json[256];
     if ( p.tsMs > 0 )
@@ -248,6 +299,12 @@ static void publishGatewayStats()
     mqtt.publish( TOPIC_OWN_TELEMETRY, json );
 }
 
+static int16_t decodeSignedMetric( const uint8_t *buf, size_t offset )
+{
+    const uint16_t raw = (uint16_t) ( buf[offset] | ( (uint16_t) buf[offset + 1] << 8 ) );
+    return raw <= 32767 ? (int16_t) raw : (int16_t) ( (int32_t) raw - 65536 );
+}
+
 static void handleRadio()
 {
     uint8_t buf[64];
@@ -261,7 +318,7 @@ static void handleRadio()
     float snr = radio.getSNR();
     radio.startReceive();   // back to listening right away
 
-    if ( st != RADIOLIB_ERR_NONE || len < LORA_PACKET_LEN )
+    if ( st != RADIOLIB_ERR_NONE || len != LORA_PACKET_LEN )
     {
         Serial.printf( "Packet rejected (code %d, length %u)\n", st, (unsigned) len );
         return;
@@ -277,7 +334,11 @@ static void handleRadio()
     Serial.printf( "LoRa: sensor=%u type=%u #%u | RSSI=%.1f dBm SNR=%.1f dB\n",
                    buf[0], buf[1], buf[2], rssi, snr );
 
-    Packet p = { buf[0], buf[1], buf[2], rssi, snr, nowMs() };
+    const uint16_t batteryMilliVolts = (uint16_t) ( buf[3] | ( (uint16_t) buf[4] << 8 ) );
+    Packet p = { buf[0], buf[1], buf[2], batteryMilliVolts,
+                 decodeSignedMetric( buf, 5 ), decodeSignedMetric( buf, 7 ),
+                 decodeSignedMetric( buf, 9 ),
+                 rssi, snr, nowMs() };
     enqueue( p );
 }
 
