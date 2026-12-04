@@ -1,0 +1,51 @@
+[
+  {
+    "name": "sensor-4",
+    "label": "Sensor 4",
+    "deviceProfile": "Sensor",
+    "isGateway": false,
+    "serverAttributes": {
+      "latitude": 50.05680928228095,
+      "longitude": 19.849471364673292,
+      "sensorId": 4,
+      "inactivityTimeout": 3600000,
+      "locationName": "Las Wolski (placeholder)",
+      "notes": ""
+    }
+  },
+  {
+    "name": "lopy",
+    "label": "LoRa gateway",
+    "deviceProfile": "default",
+    "isGateway": true,
+    "serverAttributes": {}
+  },
+  {
+    "name": "sensor-5",
+    "label": "Sensor 5",
+    "deviceProfile": "Sensor",
+    "isGateway": false,
+    "serverAttributes": {
+      "latitude": 50.0562,
+      "longitude": 19.8548,
+      "sensorId": 5,
+      "locationName": "Las Wolski, south road (demo)",
+      "notes": "Demo sensor, simulated data",
+      "inactivityTimeout": 3600000
+    }
+  },
+  {
+    "name": "sensor-6",
+    "label": "Sensor 6",
+    "deviceProfile": "Sensor",
+    "isGateway": false,
+    "serverAttributes": {
+      "sensorId": 6,
+      "inactivityTimeout": 3600000,
+      "locationName": "Las Wolski, east road (demo)",
+      "notes": "Demo sensor, simulated data",
+      "latitude": 50.062878814216134,
+      "longitude": 19.857585121935657
+    }
+  }
+]

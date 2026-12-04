@@ -1,0 +1,66 @@
+[
+  {
+    "name": "Compartment 101",
+    "type": "Forest compartment",
+    "label": "Compartment 101 (Las Wolski W)",
+    "assetProfile": "Forest compartment",
+    "serverAttributes": {
+      "perimeter": [
+        [
+          50.0662,
+          19.8355
+        ],
+        [
+          50.0668,
+          19.8512
+        ],
+        [
+          50.0522,
+          19.8512
+        ],
+        [
+          50.0503,
+          19.8408
+        ],
+        [
+          50.056,
+          19.8362
+        ]
+      ],
+      "notes": "Approximate boundary drawn for the demo",
+      "areaHa": 98
+    }
+  },
+  {
+    "name": "Compartment 102",
+    "type": "Forest compartment",
+    "label": "Compartment 102 (Las Wolski E)",
+    "assetProfile": "Forest compartment",
+    "serverAttributes": {
+      "notes": "Approximate boundary drawn for the demo",
+      "perimeter": [
+        [
+          50.0668,
+          19.8512
+        ],
+        [
+          50.0672,
+          19.864
+        ],
+        [
+          50.06,
+          19.8668
+        ],
+        [
+          50.0532,
+          19.864
+        ],
+        [
+          50.0522,
+          19.8512
+        ]
+      ],
+      "areaHa": 104
+    }
+  }
+]

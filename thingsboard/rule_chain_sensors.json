@@ -1,0 +1,350 @@
+{
+  "ruleChain": {
+    "name": "Sensors",
+    "type": "CORE",
+    "firstRuleNodeId": null,
+    "root": false,
+    "debugMode": false,
+    "configuration": null,
+    "additionalInfo": {
+      "description": "Root rule chain copy for Sensor devices, plus alarm-state tracking for the map."
+    }
+  },
+  "metadata": {
+    "firstNodeIndex": 6,
+    "nodes": [
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Save Timeseries",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "additionalInfo": {
+          "layoutX": 824,
+          "layoutY": 156
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save Client Attributes",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "CLIENT_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "layoutX": 825,
+          "layoutY": 52
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbMsgTypeSwitchNode",
+        "name": "Message Type Switch",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "version": 0
+        },
+        "additionalInfo": {
+          "layoutX": 347,
+          "layoutY": 149
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Log RPC from Device",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return '\\nIncoming message:\\n' + JSON.stringify(msg) + '\\nIncoming metadata:\\n' + JSON.stringify(metadata);",
+          "tbelScript": "return '\\nIncoming message:\\n' + JSON.stringify(msg) + '\\nIncoming metadata:\\n' + JSON.stringify(metadata);"
+        },
+        "additionalInfo": {
+          "layoutX": 825,
+          "layoutY": 266
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Log Other",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return '\\nIncoming message:\\n' + JSON.stringify(msg) + '\\nIncoming metadata:\\n' + JSON.stringify(metadata);",
+          "tbelScript": "return '\\nIncoming message:\\n' + JSON.stringify(msg) + '\\nIncoming metadata:\\n' + JSON.stringify(metadata);"
+        },
+        "additionalInfo": {
+          "layoutX": 825,
+          "layoutY": 379
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
+        "name": "RPC Call Request",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "timeoutInSeconds": 60
+        },
+        "additionalInfo": {
+          "layoutX": 825,
+          "layoutY": 468
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.profile.TbDeviceProfileNode",
+        "name": "Device Profile Node",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "persistAlarmRulesState": false,
+          "fetchAlarmRulesStateOnStart": false
+        },
+        "additionalInfo": {
+          "description": "Process incoming messages from devices with the alarm rules defined in the device profile. Dispatch all incoming messages with \"Success\" relation type.",
+          "layoutX": 204,
+          "layoutY": 240
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Alarm on: set alarm flags",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "if (msg.type == 'Low battery') {\n  return {msg: {lowBattery: true}, metadata: metadata, msgType: 'POST_ATTRIBUTES_REQUEST'};\n}\nreturn {msg: {alarmActive: true, alarmSeverity: msg.severity}, metadata: metadata, msgType: 'POST_ATTRIBUTES_REQUEST'};",
+          "jsScript": "if (msg.type == 'Low battery') {\n  return {msg: {lowBattery: true}, metadata: metadata, msgType: 'POST_ATTRIBUTES_REQUEST'};\n}\nreturn {msg: {alarmActive: true, alarmSeverity: msg.severity}, metadata: metadata, msgType: 'POST_ATTRIBUTES_REQUEST'};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 600,
+          "layoutY": 500
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Alarm off: clear alarm flags",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "if (msg.type == 'Low battery') {\n  return {msg: {lowBattery: false}, metadata: metadata, msgType: 'POST_ATTRIBUTES_REQUEST'};\n}\nreturn {msg: {alarmActive: false, alarmSeverity: ''}, metadata: metadata, msgType: 'POST_ATTRIBUTES_REQUEST'};",
+          "jsScript": "if (msg.type == 'Low battery') {\n  return {msg: {lowBattery: false}, metadata: metadata, msgType: 'POST_ATTRIBUTES_REQUEST'};\n}\nreturn {msg: {alarmActive: false, alarmSeverity: ''}, metadata: metadata, msgType: 'POST_ATTRIBUTES_REQUEST'};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 600,
+          "layoutY": 620
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save alarm state",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "SERVER_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": false
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 900,
+          "layoutY": 560
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.debug.TbMsgGeneratorNode",
+        "name": "Demo heartbeat sensor-5",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 2,
+        "configuration": {
+          "msgCount": 0,
+          "periodInSeconds": 600,
+          "originatorId": null,
+          "originatorType": "DEVICE",
+          "scriptLang": "TBEL",
+          "tbelScript": "var b = 64;\nif (prevMsg != null && prevMsg.battery != null) {\n  b = prevMsg.battery - 0.01;\n}\nif (b < 1) { b = 1; }\nvar rssi = -92 - Math.floor(Math.random() * 8);\nvar snr = Math.round((6 + Math.random() * 4) * 10) / 10.0;\nreturn {msg: {battery: Math.round(b * 100) / 100.0, rssi: rssi, snr: snr}, metadata: {token: '<TOKEN_SENSOR_5>'}, msgType: 'POST_TELEMETRY_REQUEST'};",
+          "jsScript": "var b = 64;\nif (prevMsg != null && prevMsg.battery != null) {\n  b = prevMsg.battery - 0.01;\n}\nif (b < 1) { b = 1; }\nvar rssi = -92 - Math.floor(Math.random() * 8);\nvar snr = Math.round((6 + Math.random() * 4) * 10) / 10.0;\nreturn {msg: {battery: Math.round(b * 100) / 100.0, rssi: rssi, snr: snr}, metadata: {token: '<TOKEN_SENSOR_5>'}, msgType: 'POST_TELEMETRY_REQUEST'};"
+        },
+        "additionalInfo": {
+          "description": "Simulated heartbeat for the demo sensor",
+          "layoutX": 300,
+          "layoutY": 760
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.debug.TbMsgGeneratorNode",
+        "name": "Demo heartbeat sensor-6",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 2,
+        "configuration": {
+          "msgCount": 0,
+          "periodInSeconds": 600,
+          "originatorId": null,
+          "originatorType": "DEVICE",
+          "scriptLang": "TBEL",
+          "tbelScript": "var b = 19.5;\nif (prevMsg != null && prevMsg.battery != null) {\n  b = prevMsg.battery - 0.01;\n}\nif (b < 1) { b = 1; }\nvar rssi = -97 - Math.floor(Math.random() * 8);\nvar snr = Math.round((6 + Math.random() * 4) * 10) / 10.0;\nreturn {msg: {battery: Math.round(b * 100) / 100.0, rssi: rssi, snr: snr}, metadata: {token: '<TOKEN_SENSOR_6>'}, msgType: 'POST_TELEMETRY_REQUEST'};",
+          "jsScript": "var b = 19.5;\nif (prevMsg != null && prevMsg.battery != null) {\n  b = prevMsg.battery - 0.01;\n}\nif (b < 1) { b = 1; }\nvar rssi = -97 - Math.floor(Math.random() * 8);\nvar snr = Math.round((6 + Math.random() * 4) * 10) / 10.0;\nreturn {msg: {battery: Math.round(b * 100) / 100.0, rssi: rssi, snr: snr}, metadata: {token: '<TOKEN_SENSOR_6>'}, msgType: 'POST_TELEMETRY_REQUEST'};"
+        },
+        "additionalInfo": {
+          "description": "Simulated heartbeat for the demo sensor",
+          "layoutX": 300,
+          "layoutY": 880
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.rest.TbRestApiCallNode",
+        "name": "Post heartbeat to device API",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "restEndpointUrlPattern": "http://127.0.0.1:9090/api/v1/${token}/telemetry",
+          "requestMethod": "POST",
+          "useSimpleClientHttpFactory": false,
+          "parseToPlainText": false,
+          "ignoreRequestBody": false,
+          "enableProxy": false,
+          "useSystemProxyProperties": false,
+          "proxyScheme": null,
+          "proxyHost": null,
+          "proxyPort": 0,
+          "proxyUser": null,
+          "proxyPassword": null,
+          "readTimeoutMs": 0,
+          "maxParallelRequestsCount": 0,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "credentials": {
+            "type": "anonymous"
+          },
+          "maxInMemoryBufferSizeInKb": 256
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 650,
+          "layoutY": 820
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 2,
+        "toIndex": 0,
+        "type": "Post telemetry"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 1,
+        "type": "Post attributes"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 3,
+        "type": "RPC Request from Device"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 4,
+        "type": "Other"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 5,
+        "type": "RPC Request to Device"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 8,
+        "type": "Alarm Cleared"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 2,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 7,
+        "type": "Alarm Created"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 7,
+        "type": "Alarm Severity Updated"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 8,
+        "type": "Alarm Cleared"
+      },
+      {
+        "fromIndex": 7,
+        "toIndex": 9,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 8,
+        "toIndex": 9,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 10,
+        "toIndex": 12,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 11,
+        "toIndex": 12,
+        "type": "Success"
+      }
+    ],
+    "ruleChainConnections": null
+  }
+}

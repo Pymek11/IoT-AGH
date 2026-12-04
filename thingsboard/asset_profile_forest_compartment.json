@@ -1,0 +1,9 @@
+{
+  "name": "Forest compartment",
+  "description": "Forest compartment (oddział leśny) with a perimeter polygon",
+  "image": null,
+  "defaultRuleChainId": null,
+  "defaultDashboardId": null,
+  "defaultQueueName": null,
+  "defaultEdgeRuleChainId": null
+}

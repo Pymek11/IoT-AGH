@@ -1,0 +1,27 @@
+{
+  "fqn": "forest_atv_detections_heatmap",
+  "name": "Detections heatmap",
+  "deprecated": false,
+  "image": null,
+  "description": null,
+  "descriptor": {
+    "type": "timeseries",
+    "sizeX": 10,
+    "sizeY": 6,
+    "resources": [],
+    "templateHtml": "",
+    "templateCss": ".hm { width: 100%; height: 100%; display: flex; flex-direction: column; font-family: Roboto, sans-serif; font-size: 11px; color: rgba(0,0,0,0.6); }\n.hm table { width: 100%; flex: 1; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }\n.hm th { font-weight: 400; text-align: left; height: 14px; }\n.hm td.day { width: 34px; font-weight: 500; }\n.hm td.cell { border-radius: 3px; text-align: center; color: #fff; font-size: 10px; cursor: default; }\n.hm .foot { padding-top: 4px; font-size: 11px; }",
+    "controllerScript": "self.onInit = function() {\n  self.onDataUpdated();\n};\n\nself.onDataUpdated = function() {\n  var days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];\n  var counts = [];\n  for (var d = 0; d < 7; d++) { counts.push([]); for (var hh = 0; hh < 24; hh++) counts[d].push(0); }\n  var max = 0, total = 0;\n  (self.ctx.data || []).forEach(function(ds) {\n    var pts = (ds.data || []).filter(function(p) { var v = Number(p[1]); return v >= 1 && v <= 3; })\n      .map(function(p) { return p[0]; }).sort(function(x, y) { return x - y; });\n    var lastTs = null;\n    pts.forEach(function(ts) {\n      if (lastTs !== null && ts - lastTs <= 120000) { lastTs = ts; return; }\n      lastTs = ts;\n      var dt = new Date(ts);\n      var d = (dt.getDay() + 6) % 7, hr = dt.getHours();\n      counts[d][hr]++; total++;\n      if (counts[d][hr] > max) max = counts[d][hr];\n    });\n  });\n  var html = '<div class=\"hm\"><table><tr><th></th>';\n  for (var hh = 0; hh < 24; hh++) html += '<th>' + (hh % 3 === 0 ? hh : '') + '</th>';\n  html += '</tr>';\n  for (var d = 0; d < 7; d++) {\n    html += '<tr><td class=\"day\">' + days[d] + '</td>';\n    for (var hh = 0; hh < 24; hh++) {\n      var c = counts[d][hh];\n      var a = max ? (0.12 + 0.88 * c / max) : 0;\n      var bg = c ? 'rgba(211,47,47,' + a.toFixed(2) + ')' : '#f2f2f2';\n      html += '<td class=\"cell\" style=\"background:' + bg + '\" title=\"' + days[d] + ' ' + hh + ':00-' + (hh + 1) + ':00: ' + c + ' event(s)\">' + (c ? c : '') + '</td>';\n    }\n    html += '</tr>';\n  }\n  html += '</table><div class=\"foot\">' + total + ' detection events in the selected period (packets less than 2 min apart count once) · hover a cell for details</div></div>';\n  self.ctx.$container.html(html);\n};\n\nself.onResize = function() {};\nself.onDestroy = function() {};\n",
+    "settingsDirective": "",
+    "dataKeySettingsDirective": "",
+    "latestDataKeySettingsDirective": "",
+    "hasBasicMode": false,
+    "basicModeDirective": "",
+    "defaultConfig": "{\"datasources\":[{\"type\":\"function\",\"name\":\"function\",\"dataKeys\":[{\"name\":\"f(x)\",\"type\":\"function\",\"label\":\"Detections\",\"color\":\"#D32F2F\",\"settings\":{},\"_hash\":0.1,\"funcBody\":\"return (Math.random() < 0.05) ? 1 : null;\"}]}],\"timewindow\":{\"realtime\":{\"timewindowMs\":2592000000},\"aggregation\":{\"type\":\"NONE\",\"limit\":10000}},\"showTitle\":true,\"backgroundColor\":\"#fff\",\"color\":\"rgba(0, 0, 0, 0.87)\",\"padding\":\"8px\",\"settings\":{},\"title\":\"Detections by weekday and hour\",\"dropShadow\":true,\"enableFullscreen\":true,\"useDashboardTimewindow\":false,\"displayTimewindow\":true,\"showLegend\":false,\"actions\":{}}",
+    "settingsSchema": "",
+    "dataKeySettingsSchema": ""
+  },
+  "resources": null,
+  "scada": false,
+  "tags": null
+}
